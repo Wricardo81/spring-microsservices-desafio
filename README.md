@@ -1,97 +1,166 @@
-# 🏗 Microsserviços em Spring Boot - Desafio DIO
+# Spring Boot Microservices Lab
 
-Este projeto faz parte do **Desafio da DIO**, cujo objetivo é implementar uma arquitetura de **microsserviços em Java com Spring Boot**, utilizando comunicação **síncrona (HTTP)** e **assíncrona (RabbitMQ)**.  
+![Java](https://img.shields.io/badge/Java-17-orange)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.2.5-green)
+![Tests](https://img.shields.io/badge/Validated_tests-4-brightgreen)
 
-Ele é composto por dois microsserviços principais:  
+[Português](#portugues) | [English](#english)
 
-- 📦 **Armazém (Warehouse)** → responsável pelo gerenciamento de produtos e estoque  
-- 🛒 **Vitrine (Storefront)** → responsável por listar produtos e simular compras  
+## Portugues
 
----
+### Visão geral
 
-## 📌 Arquitetura
+Projeto educacional desenvolvido a partir de um desafio da DIO,
+explorando uma arquitetura de microsserviços com Java e Spring Boot.
 
-A comunicação acontece de duas formas:
-- **HTTP (síncrona)**: a Vitrine consulta os produtos diretamente no Armazém  
-- **RabbitMQ (assíncrona)**: eventos são trocados entre os serviços  
+A solução contém dois serviços independentes:
+Warehouse e Storefront.
 
-📊 Diagrama da arquitetura:
+### Arquitetura
 
-![Arquitetura](images/diagram.png)
+```mermaid
+flowchart LR
+    A[HTTP Client] --> B[Storefront :8082]
+    B -->|HTTP| C[Warehouse :8081]
+    D[HTTP Client] --> C
+```
 
----
+O Storefront consulta o catálogo de produtos do Warehouse
+por comunicação HTTP síncrona.
 
-## 🚀 Tecnologias Utilizadas
+O repositório também declara dependências para Spring AMQP,
+Spring Data JPA, H2 e uma configuração Docker Compose para
+RabbitMQ.
 
-- **Java 17+**
-- **Spring Boot 3**
-  - Spring Web
-  - Spring Data JPA
-  - Spring AMQP (RabbitMQ)
-- **Banco H2 (em memória)**
-- **RabbitMQ (mensageria)**
-- **Docker + Docker Compose**
-- **Maven**
+A mensageria assíncrona e a persistência completa de estoque
+não foram comprovadas pelos testes desta auditoria.
 
----
+[Diagrama original do desafio](./diagram.png)
 
-## ⚙️ Estrutura do Projeto
-spring-microsservices-desafio/
-├── warehouse/ # microsserviço de estoque
-│ ├── src/
-│ └── pom.xml
-├── storefront/ # microsserviço de vitrine
-│ ├── src/
-│ └── pom.xml
-├── docker-compose.yml # sobe o RabbitMQ
-├── README.md
----
+### Tecnologias
 
----
+- Java 17
+- Spring Boot 3.2.5
+- Spring Web e REST
+- Maven
+- Spring Boot Starter Test
+- MockMvc e simulação de dependências HTTP
+- H2, Spring Data JPA e Spring AMQP declarados
+- Docker Compose para infraestrutura experimental
 
-## ▶️ Como Executar o Projeto
+### Estrutura
 
-### 1. Clonar o repositório
-```bash
-git clone https://github.com/Wricardo81/spring-microsservices-desafio.git
-cd spring-microsservices-desafio
+```text
+.
+|-- diagram.png
+|-- spring-microsservices-desafio/
+|   |-- storefront/
+|   |   |-- src/main/
+|   |   |-- src/test/
+|   |   `-- pom.xml
+|   |-- warehouse/
+|   |   |-- src/main/
+|   |   |-- src/test/
+|   |   `-- pom.xml
+|   `-- docker-compose.yml
+`-- README.md
+```
 
-### 2. Subir o RabbitMQ
-docker-compose up -d
-Acesse o painel de administração do RabbitMQ em:
-👉 http://localhost:15672
-Login: guest | Senha: guest
+### Endpoints
 
-### 3. Rodar os microsserviços
+| Serviço | Método | Endpoint |
+|---|---|---|
+| Warehouse | GET | http://localhost:8081/products |
+| Storefront | GET | http://localhost:8082/catalog |
 
-Warehouse (porta 8081)
-cd warehouse
-mvn spring-boot:run
+### Execução local
 
-Storefront (porta 8082)
-cd storefront
-mvn spring-boot:run
----
+Pré-requisitos: Java 17 e Maven.
 
-🧪 Testando os Endpoints
-Warehouse
+Na raiz do repositório, abra dois terminais PowerShell.
 
-GET http://localhost:8081/products
-Retorna os produtos cadastrados no armazém
-Exemplo de resposta:
-[
-  { "id": 1, "name": "Notebook Gamer", "stock": 10 },
-  { "id": 2, "name": "Teclado Mecânico", "stock": 25 }
-]
+Terminal 1:
 
-Storefront
+```powershell
+mvn -f ./spring-microsservices-desafio/warehouse/pom.xml spring-boot:run
+```
 
-GET http://localhost:8082/catalog
-Consome os produtos diretamente do Warehouse via HTTP
+Terminal 2:
 
----
-✨ Autor
+```powershell
+mvn -f ./spring-microsservices-desafio/storefront/pom.xml spring-boot:run
+```
 
-Desenvolvido por Ricardo Santos
-GitHub: @Wricardo81
-Linkedin: https://www.linkedin.com/in/wildson-ricardo-0244841b8/
+Consultas manuais:
+
+```powershell
+Invoke-RestMethod http://localhost:8081/products
+Invoke-RestMethod http://localhost:8082/catalog
+```
+
+O arquivo Docker Compose original disponibiliza RabbitMQ
+para experimentação local. Revise portas, credenciais e
+conflitos com outros containers antes de utilizá-lo.
+
+### Testes automatizados
+
+Na raiz do repositório:
+
+```powershell
+mvn -f ./spring-microsservices-desafio/warehouse/pom.xml clean test
+mvn -f ./spring-microsservices-desafio/storefront/pom.xml clean test
+```
+
+| Suíte | Testes aprovados |
+|---|---:|
+| Warehouse | 2 |
+| Storefront | 2 |
+| Total | 4 |
+
+Validação realizada em containers isolados com Java 17 e Maven.
+
+### Limitações
+
+- Os testes são isolados e não comprovam integração ponta a ponta.
+- RabbitMQ e persistência real não foram validados.
+- Existe um aviso de tipos genéricos não verificados no Storefront.
+- A versão do Spring Boot foi preservada durante a auditoria.
+- Projeto educacional, sem certificação de produção.
+
+## English
+
+### Overview
+
+An educational microservices project based on a DIO challenge,
+using Java 17 and Spring Boot.
+
+Warehouse exposes a product endpoint, while Storefront
+retrieves product information through synchronous HTTP.
+
+### Technology
+
+Spring Boot 3.2.5, Spring Web, Maven and automated controller
+tests. H2, Spring Data JPA and Spring AMQP are declared
+dependencies. Docker Compose provides experimental
+RabbitMQ infrastructure.
+
+### Running and testing
+
+Use the Maven commands and endpoint examples in the Portuguese
+section.
+
+Automated validation: four tests passed, two for each service.
+
+### Limitations
+
+Tests are isolated and do not demonstrate end-to-end integration.
+Asynchronous messaging and complete persistence workflows
+were not validated.
+
+The project is intended for learning, not production deployment.
+
+### Credits
+
+Original educational context: DIO microservices challenge.
+
+Ricardo Santos - [GitHub](https://github.com/Wricardo81)
